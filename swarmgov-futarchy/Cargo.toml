@@ -1,0 +1,26 @@
+[package]
+name = "swarmgov-futarchy"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "harmony-futarchy"
+path = "src/main.rs"
+required-features = ["nest"]
+
+[features]
+default = ["nest"]
+# the law's core alone needs neither: no allocation, no std (what a program on a chain depends on, with default-features = false)
+std = []
+fold = []
+nest = ["std", "fold", "dep:serde_json", "dep:ed25519-dalek"]
+
+[dependencies]
+# the Nest's side only (src/nest.rs): its words are JSON, and a trade is checked under its trader's Ed25519 key. Both are already built by the pad's crate.
+serde_json = { version = "1", optional = true }
+ed25519-dalek = { version = "2", optional = true }
+
+[profile.release]
+opt-level = 3

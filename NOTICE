@@ -1,0 +1,6 @@
+SwarmGov Protocol
+Copyright 2026 Extrinsic Cognition, Inc.
+
+Licensing split:
+- On-chain Solana programs (swarmgov/program/*), door, seal, pure-Rust math crates, and launch tools: GPL-3.0-only (see LICENSE).
+- Integrator client SDKs (swarmgov/client/, swarmgov/seat-wasm/, swarmgov/rep/): Apache-2.0 (see LICENSE-APACHE).

@@ -1,0 +1,28 @@
+[package]
+name = "swarmgov-stake"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "harmony-stake"
+path = "src/main.rs"
+required-features = ["hand"]
+
+# The hand (src/main.rs) reads a node; the law (src/lib.rs) needs only serde_json and bs58, so a crate that links the law alone (the launch
+# press's light reader, swarmgov/press/src/light.rs) takes it with default-features = false and none of the hand's HTTP.
+[features]
+default = ["hand"]
+hand = ["dep:ureq", "dep:rustls"]
+
+# The same four the mint's ear stands on (harmony-mint-ear), at the same versions: nothing new to fetch.
+[dependencies]
+serde_json = "1"
+bs58 = "0.5"
+ureq = { version = "3.4", default-features = false, features = ["rustls"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"], optional = true }
+
+[profile.release]
+opt-level = 3
+strip = true

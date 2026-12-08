@@ -1,0 +1,41 @@
+{
+ "what": "THE MINE IS LIVE: receipts as the router signs and keeps them (app/space-router-oracle.mjs receiptOf, signReceipt, canonical), under a fixed test key nobody else holds; made once by the command at the head of tests/mine.rs",
+ "oracle": "7d54cd4d2c40f97da54055a8ebc15572811830d4bc3f81373cdc0e9cab256e89",
+ "receipts": [
+  {
+   "tank": "st-0123456789ab",
+   "at": 1795478400123,
+   "usd": 0.021,
+   "nanos": 21000000,
+   "body": "{\"answer\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"ask\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"asked_model\":\"proof/model\",\"at\":1795478400123,\"by\":\"7d54cd4d2c40f97da54055a8ebc15572811830d4bc3f81373cdc0e9cab256e89\",\"model\":\"proof/model\",\"nonce\":\"uHzU3wNzNopv_OR8\",\"provider\":\"api.minirouter.sh\",\"router_usd\":0.02,\"sig\":\"ipSm6B0TP_6rWasG-exOGOKRUxRWYZUMSCSMaGa1kD1J5LeKAkv0wGY7JkcJ65ZkHSiZWHDDQ5oZJ6sdm5EaDA\",\"tank\":\"st-0123456789ab\",\"tokens_cached\":6,\"tokens_in\":9,\"tokens_out\":4,\"usd\":0.021,\"v\":1}"
+  },
+  {
+   "tank": "st-0123456789ab",
+   "at": 1795478401000,
+   "usd": 2.1,
+   "nanos": 2100000000,
+   "body": "{\"answer\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"ask\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"asked_model\":\"proof/model\",\"at\":1795478401000,\"by\":\"7d54cd4d2c40f97da54055a8ebc15572811830d4bc3f81373cdc0e9cab256e89\",\"model\":\"proof/model\",\"nonce\":\"5yoCWwP4KCWTnKDF\",\"provider\":\"api.minirouter.sh\",\"router_usd\":2,\"sig\":\"Z-UH6Yt1Hu4IWL5aFeE0-xHVh98Z9om-QEAyPwaGPFD5Pt1OixI01L0jzWTPgVXAnXMMVZ1QND1XGQmOR1acCA\",\"tank\":\"st-0123456789ab\",\"tokens_cached\":6,\"tokens_in\":9,\"tokens_out\":4,\"usd\":2.1,\"v\":1}"
+  },
+  {
+   "tank": "proof-rider",
+   "at": 1795478402500,
+   "usd": 0.012962963,
+   "nanos": 12962963,
+   "body": "{\"answer\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"ask\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"asked_model\":\"proof/model\",\"at\":1795478402500,\"by\":\"7d54cd4d2c40f97da54055a8ebc15572811830d4bc3f81373cdc0e9cab256e89\",\"model\":\"proof/model\",\"nonce\":\"AGyGeCyENfu17AP-\",\"provider\":\"api.minirouter.sh\",\"router_usd\":0.0123456789,\"sig\":\"q4t_wyJoapyEkvRv1vPyklLDVXS9cfbVB54hfUh3XGrNze1ioXlrA05wESFWR7cUZvOdSXLn8X9YhitNK_YACg\",\"tank\":\"proof-rider\",\"tokens_cached\":6,\"tokens_in\":9,\"tokens_out\":4,\"usd\":0.012962963,\"v\":1}"
+  },
+  {
+   "tank": "st-ffffffffffff",
+   "at": 1795478403000,
+   "usd": 1e-7,
+   "nanos": 100,
+   "body": "{\"answer\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"ask\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"asked_model\":\"proof/model\",\"at\":1795478403000,\"by\":\"7d54cd4d2c40f97da54055a8ebc15572811830d4bc3f81373cdc0e9cab256e89\",\"model\":\"proof/model\",\"nonce\":\"ob-i9jV-TjubYenL\",\"provider\":\"api.minirouter.sh\",\"router_usd\":9.5e-8,\"sig\":\"u94Rl8BUIin0kFyp4kGV_jFauqdFLVsXwjRAYapNbro7z11KJGvdKmsvCKNcLZXbMo0-0RSBjJOT8PLMqIL1BQ\",\"tank\":\"st-ffffffffffff\",\"tokens_cached\":6,\"tokens_in\":9,\"tokens_out\":4,\"usd\":1e-7,\"v\":1}"
+  },
+  {
+   "tank": "st-ffffffffffff",
+   "at": 1795478404000,
+   "usd": 0.102795,
+   "nanos": 102795000,
+   "body": "{\"answer\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"ask\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"asked_model\":\"proof/model\",\"at\":1795478404000,\"by\":\"7d54cd4d2c40f97da54055a8ebc15572811830d4bc3f81373cdc0e9cab256e89\",\"model\":\"proof/model\",\"nonce\":\"GHSYQYwxa-AoXH4T\",\"provider\":\"api.minirouter.sh\",\"router_usd\":0.0979,\"sig\":\"zCCsrZO59H_afRu3K8keUgWhkLsQ99APDI5tPF4YPSpR0TA1pYdBeq3ySsU1txXjMxW1fo97X_aaDrwhGvyzAg\",\"tank\":\"st-ffffffffffff\",\"tokens_cached\":6,\"tokens_in\":9,\"tokens_out\":4,\"usd\":0.102795,\"v\":1,\"walk\":{\"card\":\"a-card\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"swarmtrace\":\"photons_enjoyor\"}}"
+  }
+ ]
+}

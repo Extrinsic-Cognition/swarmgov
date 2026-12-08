@@ -1,0 +1,14 @@
+{
+  "name": "warm-day0",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only check of the fourteen day 0 claims for a Solana mint.",
+  "type": "module",
+  "bin": { "warm-day0": "check.mjs" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.mjs"
+  },
+  "dependencies": {
+    "@solana/web3.js": "1.95.8"
+  }
+}
