@@ -22,6 +22,7 @@ swarmgov/
   client/              PDA derivation and the wire client
   door/                the pool's door: stake, choice, way out
   rep/                 pseudonymous reputation folded from on-chain activity
+  lane/                PQ-signed lane envelopes, trace_sha256 binding, hostile-ask firewall, ATProto/Tangled garden proofs & Concilium ballots
   seal/                the reader of a release vote's seal
   seat-wasm/           WASM bindings for browser and Worker verification
   charters/            founding charters
@@ -40,6 +41,7 @@ cargo test --offline --manifest-path swarmgov/client/Cargo.toml
 cargo test --offline --manifest-path swarmgov/seal/Cargo.toml
 cargo test --offline --manifest-path swarmgov/door/Cargo.toml
 cargo test --offline --manifest-path swarmgov/rep/Cargo.toml
+cargo test --offline --manifest-path swarmgov/lane/Cargo.toml
 cargo test --offline --manifest-path swarmgov/seat-wasm/Cargo.toml -- --skip the_doors_wasm_is_this_crate
 cargo test --offline --manifest-path swarmgov/program/swarmgov_roads/Cargo.toml
 cargo test --offline --lib --manifest-path swarmgov/program/warm_mine/Cargo.toml

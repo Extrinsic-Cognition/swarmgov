@@ -38,7 +38,7 @@ pub use swarmgov_treasury::{
     MAX_SEATS_PER_SALE, MAX_TERM_SLOTS, MAX_WINDOW_SLOTS, MIN_WINDOW_SLOTS, MODE_COUNCIL,
     MODE_GENESIS, MODE_SOLO, NO_CHAIR, PENTAGONS, PENTAGON_QUORUM, RCPT_CLAIM, RCPT_DIVIDEND,
     RCPT_ESCROW, RCPT_PAY, RCPT_PULL, RCPT_REFUND, RCPT_RELEASE, RCPT_SEAL, RCPT_SEATS, RCPT_TIP,
-    RECEIPT_DOMAIN, ROOT_UNIT, RULE_REFUND, RULE_RELEASE, SEAT_ATTACH, SEAT_JET, SEAT_RECALL,
+    RECEIPT_DOMAIN, ROOT_UNIT, RULE_REFUND, RULE_RELEASE, SEAT_ATTACH, SEAT_JET, SEAT_RECALL, SEAT_REPLACE,
     SIGNAL_OPEN_AUCTION, SIGNAL_RULE, SIGNAL_SALE_DEFAULTS, SIGNAL_WEIGHT, STATE_DEADLOCK,
     STATE_EXPIRED, STATE_PASSED, STATE_REJECTED, STATE_VOTING, TOKEN_ACCOUNT_LEN,
     TREASURY_ALLOWANCE, TREASURY_BUDGET, TREASURY_CONTRACT, TREASURY_DISSOLVE, TREASURY_DIVIDEND,
@@ -677,6 +677,9 @@ pub enum Payload {
     Dissolve { origin: u64 },
     Attach { origin: u64, chair: u8, holder: [u8; 32], kind: u8, term: u64, retainer: u64 },
     Recall { origin: u64, chair: u8 },
+    /// One seal cuts the bond on a held chair and ties `holder` to it: the
+    /// fields of an attach, the chair taken instead of empty.
+    Replace { origin: u64, chair: u8, holder: [u8; 32], kind: u8, term: u64, retainer: u64 },
     Jet { origin: u64, holder: [u8; 32], kind: u8 },
     /// `token_cap` bounds token moves per period the way `cap` bounds lamports.
     Plan { origin: u64, cap: u64, period: u64, token_cap: u64 },
@@ -821,7 +824,7 @@ impl Payload {
             | Payload::Allowance { .. }
             | Payload::Revoke { .. }
             | Payload::Contract { .. } => CLASS_TREASURY,
-            Payload::Attach { .. } | Payload::Recall { .. } | Payload::Jet { .. } | Payload::Admit { .. } | Payload::Refuse { .. } => CLASS_SEAT,
+            Payload::Attach { .. } | Payload::Replace { .. } | Payload::Recall { .. } | Payload::Jet { .. } | Payload::Admit { .. } | Payload::Refuse { .. } => CLASS_SEAT,
             Payload::Plan { .. }
             | Payload::Window { .. }
             | Payload::Ladder { .. }
@@ -846,6 +849,7 @@ impl Payload {
             | Payload::Dividend { origin, .. }
             | Payload::Dissolve { origin }
             | Payload::Attach { origin, .. }
+            | Payload::Replace { origin, .. }
             | Payload::Recall { origin, .. }
             | Payload::Jet { origin, .. }
             | Payload::Plan { origin, .. }
@@ -898,8 +902,9 @@ impl Payload {
                 v.extend_from_slice(&amount.to_le_bytes());
             }
             Payload::Dissolve { .. } => v.push(TREASURY_DISSOLVE),
-            Payload::Attach { chair, holder, kind, term, retainer, .. } => {
-                v.push(SEAT_ATTACH);
+            Payload::Attach { chair, holder, kind, term, retainer, .. }
+            | Payload::Replace { chair, holder, kind, term, retainer, .. } => {
+                v.push(if matches!(self, Payload::Replace { .. }) { SEAT_REPLACE } else { SEAT_ATTACH });
                 v.push(*chair);
                 v.extend_from_slice(holder);
                 v.push(*kind);
@@ -1113,7 +1118,7 @@ impl Payload {
                 AccountMeta::new(distribution_pda(hash), false),
                 system_meta(),
             ],
-            Payload::Attach { holder, kind, retainer, .. } => {
+            Payload::Attach { holder, kind, retainer, .. } | Payload::Replace { holder, kind, retainer, .. } => {
                 // a unit's own registry follows the polis's: the seat reads its root and level
                 let mut m = vec![AccountMeta::new(registry_pda(o), false)];
                 if *kind == HOLDER_UNIT {

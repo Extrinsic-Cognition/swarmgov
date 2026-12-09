@@ -531,6 +531,46 @@ pub fn swarmclock_accounts_word(
     })
 }
 
+/// THE FOLLOWER (SWARM-MODE AND SOLO-MODE ARE SPLIT, Dec 8 2026): the swarm's seal moves the update from outside the ship it drives; the ship
+/// reads nothing of the swarm. The commits looked at: main's first parents since production, newest first, this many at most.
+pub const FOLLOW_NEWEST: usize = 64;
+
+/// What the follower does, pure: say only, nothing, run the command once on a commit, or nothing because the seal was not read.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Follow {
+    /// No road is named (SAY-ONLY UNTIL A ROAD IS NAMED): one line, nothing runs.
+    SayOnly(String),
+    /// Nothing new: no landing since production, none sealed, or the seal names a commit production holds. Nothing runs, nothing is said.
+    Nothing(String),
+    /// The newest commit of main since production the swarm sealed RATUM: the command runs once with it.
+    Ship(String),
+    /// The seal could not be read: nothing runs, the reason said.
+    NotRead(String),
+}
+
+/// The follower's judgement. `road`: whether a road is named; `commits`: main's first parents since production, newest first; `production`:
+/// production's commit, if any; `held`: whether production holds a commit; `newest`: the reader's newest over `commits` (Ok(Ok(commit)) sealed,
+/// Ok(Err(why)) none sealed, Err(why) not read).
+pub fn follow_plan(road: bool, commits: &[String], production: Option<&str>, held: impl Fn(&str) -> bool, newest: impl FnOnce(&[String]) -> Result<Result<String, String>, String>) -> Follow {
+    if !road {
+        return Follow::SayOnly("no road to the swarm's seal is named: nothing follows (SAY-ONLY UNTIL A ROAD IS NAMED)".into());
+    }
+    if commits.is_empty() {
+        return Follow::Nothing("no landing of main since production".into());
+    }
+    match newest(commits) {
+        Err(why) => Follow::NotRead(why),
+        Ok(Err(why)) => Follow::Nothing(why),
+        Ok(Ok(c)) if production == Some(c.as_str()) || held(&c) => Follow::Nothing(format!("the seal names {}, which production holds", &c[..12.min(c.len())])),
+        Ok(Ok(c)) => Follow::Ship(c),
+    }
+}
+
+/// The command after `--` with every `{commit}` in its words replaced by the commit.
+pub fn fill(command: &[String], commit: &str) -> Vec<String> {
+    command.iter().map(|w| w.replace("{commit}", commit)).collect()
+}
+
 #[cfg(test)]
 mod swarmclock_tests {
     use super::*;

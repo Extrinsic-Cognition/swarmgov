@@ -1,0 +1,30 @@
+when:
+  - event: ["push", "pull_request"]
+    branch: ["main"]
+
+dependencies:
+  nixpkgs:
+    - rustc
+    - cargo
+    - nodejs_22
+    - cmake
+    - pkg-config
+
+steps:
+  - name: Run Rust crate tests
+    command: |
+      cargo test --manifest-path swarmgov/client/Cargo.toml
+      cargo test --manifest-path swarmgov/seal/Cargo.toml
+      cargo test --manifest-path swarmgov/door/Cargo.toml
+      cargo test --manifest-path swarmgov/rep/Cargo.toml
+      cargo test --manifest-path swarmgov/lane/Cargo.toml
+      cargo test --manifest-path swarmgov/seat-wasm/Cargo.toml -- --skip the_doors_wasm_is_this_crate
+      cargo test --manifest-path swarmgov/program/swarmgov_roads/Cargo.toml
+      cargo test --lib --manifest-path swarmgov/program/warm_mine/Cargo.toml
+      cargo test --lib --manifest-path swarmgov/program/swarmgov_treasury/Cargo.toml
+      cargo test --lib --manifest-path swarmgov/program/swarmgov_wars/Cargo.toml
+      cargo test --manifest-path swarmgov-futarchy/Cargo.toml
+      cargo test --manifest-path swarmgov-wars-law/Cargo.toml
+      cargo test --manifest-path swarmgov-stake/Cargo.toml
+  - name: Run warm-day0 tests
+    command: node --test tools/warm-day0/test/rpc.test.mjs

@@ -20,6 +20,7 @@ jobs:
           cargo test --manifest-path swarmgov/seal/Cargo.toml
           cargo test --manifest-path swarmgov/door/Cargo.toml
           cargo test --manifest-path swarmgov/rep/Cargo.toml
+          cargo test --manifest-path swarmgov/lane/Cargo.toml
           cargo test --manifest-path swarmgov/seat-wasm/Cargo.toml -- --skip the_doors_wasm_is_this_crate
           cargo test --manifest-path swarmgov/program/swarmgov_roads/Cargo.toml
           cargo test --lib --manifest-path swarmgov/program/warm_mine/Cargo.toml

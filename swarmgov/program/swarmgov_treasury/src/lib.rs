@@ -422,6 +422,9 @@ pub const SEAT_JET: u8 = 2;
 /// The door: a knocker admitted to one seat at the price it deposited, or refused.
 pub const SEAT_ADMIT: u8 = 3;
 pub const SEAT_REFUSE: u8 = 4;
+/// A chair changes holder in one decision: the old bond cut and the new one
+/// tied by the same seal, with no empty chair between ("neghiverses can
+pub const SEAT_REPLACE: u8 = 5;
 pub const ACT_RAW: u8 = 0;
 /// Raw act account flags.
 pub const ACT_WRITABLE: u8 = 1;

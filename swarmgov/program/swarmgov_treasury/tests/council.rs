@@ -760,6 +760,50 @@ fn recall_and_attachment_are_seat_acts() {
     assert_eq!((s.pent_pro, s.hex_pro), (0, 5), "an expired term has no chair voice");
 }
 
+// seal cuts the bond on a held chair and ties another, the chair never empty
+#[test]
+fn a_chair_changes_holder_in_one_decision() {
+    let Estate { mut w, crank, founders, alice, bob, .. } = estate(false);
+    let passing = |founders: &[Voter]| -> Vec<usize> { (0..founders.len()).filter(|i| *i != 3).take(8).collect() };
+    let replace = Payload::Replace { origin: ROOT_UNIT, chair: 3, holder: key(&alice.key), kind: HOLDER_KEY, term: 0, retainer: 0 };
+    let h = w.open(&alice.key, &replace, &[ROOT_UNIT], 1);
+    let mut v: Vec<(&Voter, u8)> = passing(&founders).into_iter().map(|i| (&founders[i], VOTE_PRO)).collect();
+    v.push((&founders[3], VOTE_CONTRA));
+    v.extend([(&alice, VOTE_PRO), (&bob, VOTE_PRO)]);
+    w.cast(&crank, &h, ROOT_UNIT, &v);
+    w.warp(w.slot() + WINDOW + 1);
+    w.run(seal(crank, h, ROOT_UNIT), &[ok()]);
+    w.run(execute(crank, h, &[ROOT_UNIT], &replace), &[ok()]);
+    let r = w.registry(ROOT_UNIT);
+    let chair = &r.pentagons[3];
+    assert_eq!((chair.holder, chair.kind), (key(&alice.key), HOLDER_KEY), "the new holder sits, no empty chair between");
+
+    // the old holder's voice ended at that slot; the new one speaks as a chair
+    let window = Payload::Window { origin: ROOT_UNIT, window: 2_000, codex_window: 2_000 };
+    let h = w.open(&alice.key, &window, &[ROOT_UNIT], 2);
+    w.cast(&crank, &h, ROOT_UNIT, &[(&alice, VOTE_PRO), (&founders[3], VOTE_PRO)]);
+    assert_eq!(w.session(&h, ROOT_UNIT).pent_pro, 1, "alice counts as the chair, the replaced founder does not");
+
+    // a replace needs a bond to cut: on an empty chair it is refused, and the attach stays the act for one
+    let recall = Payload::Recall { origin: ROOT_UNIT, chair: 3 };
+    let h = w.open(&bob.key, &recall, &[ROOT_UNIT], 3);
+    let mut v: Vec<(&Voter, u8)> = passing(&founders).into_iter().map(|i| (&founders[i], VOTE_PRO)).collect();
+    v.extend([(&alice, VOTE_PRO), (&bob, VOTE_PRO)]);
+    w.cast(&crank, &h, ROOT_UNIT, &v);
+    w.warp(w.slot() + WINDOW + 1);
+    w.run(seal(crank, h, ROOT_UNIT), &[ok()]);
+    w.run(execute(crank, h, &[ROOT_UNIT], &recall), &[ok()]);
+    assert_eq!(w.registry(ROOT_UNIT).pentagons[3].kind, HOLDER_EMPTY);
+    let again = Payload::Replace { origin: ROOT_UNIT, chair: 3, holder: key(&bob.key), kind: HOLDER_KEY, term: 0, retainer: 0 };
+    let h = w.open(&bob.key, &again, &[ROOT_UNIT], 4);
+    let mut v: Vec<(&Voter, u8)> = passing(&founders).into_iter().map(|i| (&founders[i], VOTE_PRO)).collect();
+    v.extend([(&alice, VOTE_PRO), (&bob, VOTE_PRO)]);
+    w.cast(&crank, &h, ROOT_UNIT, &v);
+    w.warp(w.slot() + WINDOW + 1);
+    w.run(seal(crank, h, ROOT_UNIT), &[ok()]);
+    w.run(execute(crank, h, &[ROOT_UNIT], &again), &[refuse(SwarmGovError::ChairEmpty)]);
+}
+
 // ================= the jet button and the plan =================
 
 #[test]

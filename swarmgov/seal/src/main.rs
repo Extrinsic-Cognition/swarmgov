@@ -6,11 +6,17 @@
 //!   swarmgov-seal newest <commits> --road R [--json]            THE SWARM SHIPS THE UPDATE: of the commits in the file <commits> (one a line, newest
 //!                                                              first), the newest the polis sealed RATUM: six commits' accounts a call, from the
 //!                                                              newest down, and the first that passed read whole as `read` reads it
+//!   swarmgov-seal follow --road R --repo D [--production P] [--main M] [--json] -- <command> {commit} ...
+//!                                                              THE FOLLOWER: of main's first parents since production (git in D; P
+//!                                                              refs/heads/green, M main by default), the newest the polis sealed; when
+//!                                                              production does not hold it, the command runs once with {commit} replaced,
+//!                                                              its exit the verb's. No road: one line, nothing runs, 0. Nothing new: its
+//!                                                              JSON line only, 0. The seal not read: nothing runs, the reason said, 2
 //!
 //! R is the road (JSON: rpc, program, polis), the install's; it names no proposer (any member proposes, the swarm decides); S a seal as `read` prints it. The chain is read at `finalized`: a seal that
 //! could still be rolled back is no seal yet. Exit 0 sealed, 1 not sealed (said once, why), 2 not read. The last line of stdout is the JSON.
 
-use swarmgov_seal::{accounts_word, commit_bytes, proposal_at, proposal_of, quorum_seal, release_lineage_at, session_at, verify, ReleaseLineageHead, Road, Seal, Word, NONCES};
+use swarmgov_seal::{accounts_word, commit_bytes, fill, follow_plan, proposal_at, proposal_of, quorum_seal, release_lineage_at, session_at, verify, Follow, ReleaseLineageHead, Road, Seal, Word, FOLLOW_NEWEST, NONCES};
 use serde_json::{json, Value};
 use std::io::Write as _;
 use std::process::{Command, ExitCode, Stdio};
@@ -217,10 +223,99 @@ fn verify_quorum(seal: &Seal, commit: &str, road: &Road, rpcs: &[Rpc]) -> Result
     quorum_seal(&outcomes, road.quorum())
 }
 
+fn git(repo: &str, args: &[&str]) -> Result<String, String> {
+    let o = Command::new("git").arg("-C").arg(repo).args(args).output().map_err(|e| format!("git: {e}"))?;
+    if !o.status.success() {
+        return Err(format!("git {}: {}", args.join(" "), String::from_utf8_lossy(&o.stderr).trim()));
+    }
+    Ok(String::from_utf8_lossy(&o.stdout).trim().to_string())
+}
+
+/// follow: the swarm's newest seal among main's landings since production, and the command once on it (swarmgov_seal::follow_plan).
+fn follow(args: &[String]) -> ExitCode {
+    let (opts, command) = match args.iter().position(|a| a == "--") {
+        Some(i) => (&args[..i], args[i + 1..].to_vec()),
+        None => (args, Vec::new()),
+    };
+    let json_out = opts.iter().any(|a| a == "--json");
+    let said = |f: &Follow, commit: Option<&str>, exit: u8| {
+        let (followed, why) = match f {
+            Follow::Ship(_) => (true, None),
+            Follow::SayOnly(w) | Follow::Nothing(w) | Follow::NotRead(w) => (false, Some(w.as_str())),
+        };
+        let v = json!({ "followed": followed, "read": !matches!(f, Follow::NotRead(_)), "commit": commit, "why": why, "exit": exit });
+        match f {
+            Follow::SayOnly(w) if !json_out => println!("{w}"),
+            Follow::SayOnly(w) | Follow::NotRead(w) => {
+                eprintln!("{w}");
+                println!("{v}");
+            }
+            _ => println!("{v}"),
+        }
+        ExitCode::from(exit)
+    };
+    if command.is_empty() {
+        eprintln!("usage: swarmgov-seal follow --road R --repo D [--production P] [--main M] [--json] -- <command> {{commit}} ...");
+        return ExitCode::from(2);
+    }
+    let road_path = opt(opts, "--road").filter(|p| !p.is_empty());
+    let Some(road_path) = road_path else {
+        return said(&follow_plan(false, &[], None, |_| false, |_| unreachable!()), None, 0);
+    };
+    let road = match file_json(&road_path).and_then(|v| Road::parse(&v)) {
+        Ok(r) => r,
+        Err(e) => return said(&Follow::NotRead(format!("NOT READ: the road: {e}")), None, 2),
+    };
+    let rpcs: Vec<Rpc> = match road.endpoints().into_iter().map(Rpc::new).collect() {
+        Ok(r) => r,
+        Err(e) => return said(&Follow::NotRead(format!("NOT READ: {e}")), None, 2),
+    };
+    let repo = opt(opts, "--repo").unwrap_or_else(|| ".".into());
+    let production_ref = opt(opts, "--production").unwrap_or_else(|| "refs/heads/green".into());
+    let main_ref = opt(opts, "--main").unwrap_or_else(|| "main".into());
+    let main = match git(&repo, &["rev-parse", "--verify", "-q", &format!("{main_ref}^{{commit}}")]) {
+        Ok(m) => m,
+        Err(e) => return said(&Follow::NotRead(format!("NOT READ: main ({main_ref}) names no commit: {e}")), None, 2),
+    };
+    let production = git(&repo, &["rev-parse", "--verify", "-q", &format!("{production_ref}^{{commit}}")]).ok().filter(|p| !p.is_empty());
+    let range = production.as_ref().map_or(main.clone(), |p| format!("{p}..{main}"));
+    let commits: Vec<String> = match git(&repo, &["rev-list", "--first-parent", "-n", &FOLLOW_NEWEST.to_string(), &range]) {
+        Ok(t) => t.split_whitespace().map(str::to_string).collect(),
+        Err(e) => return said(&Follow::NotRead(format!("NOT READ: {e}")), None, 2),
+    };
+    let held = |c: &str| production.as_ref().is_some_and(|p| Command::new("git").arg("-C").arg(&repo).args(["merge-base", "--is-ancestor", c, p]).status().is_ok_and(|s| s.success()));
+    let plan = follow_plan(true, &commits, production.as_deref(), held, |cs| match newest(cs, &road, &rpcs) {
+        // the reader's own rule, as `newest` says it: a seal behind the polis's ReleaseLineage head was rolled back
+        Ok(Ok(seal)) => match fetch_release_lineage(&road, &rpcs) {
+            Some(h) if seal.proposal != h.last_ratum_hash && seal.slot < h.last_opened => Ok(Err(format!("rolled back behind on-chain ReleaseLineage head (seal slot {} < head opened {} at height {})", seal.slot, h.last_opened, h.height))),
+            _ => Ok(Ok(seal.commit)),
+        },
+        Ok(Err(why)) => Ok(Err(why)),
+        Err(e) => Err(format!("NOT READ: the seal: {e}")),
+    });
+    let Follow::Ship(commit) = &plan else {
+        let exit = if matches!(plan, Follow::NotRead(_)) { 2 } else { 0 };
+        return said(&plan, None, exit);
+    };
+    let words = fill(&command, commit);
+    eprintln!("SEALED {}: the swarm's newest seal since production; {} runs once", &commit[..12.min(commit.len())], words[0]);
+    let exit = match Command::new(&words[0]).args(&words[1..]).status() {
+        Ok(s) => s.code().map_or(1, |c| u8::try_from(c).unwrap_or(1)),
+        Err(e) => {
+            eprintln!("{}: {e}", words[0]);
+            127
+        }
+    };
+    said(&plan, Some(commit), exit)
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("follow") {
+        return follow(&args[1..]);
+    }
     let (Some(step), Some(given)) = (args.first().cloned(), args.get(1).cloned()) else {
-        eprintln!("usage: swarmgov-seal read <commit> --road R [--json] | verify <commit> --road R --seal S [--json] | newest <commits> --road R [--json]");
+        eprintln!("usage: swarmgov-seal read <commit> --road R [--json] | verify <commit> --road R --seal S [--json] | newest <commits> --road R [--json] | follow --road R --repo D -- <command> {{commit}}");
         return ExitCode::from(2);
     };
     let t0 = Instant::now();

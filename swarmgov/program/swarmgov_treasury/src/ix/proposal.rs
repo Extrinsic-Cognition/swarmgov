@@ -1206,7 +1206,7 @@ pub fn execute(accounts: &mut [AccountView], data: &[u8]) -> ProgramResult {
             h.crank_tip = f.u64(0)?;
             Registry::set_head(registry, &h)?;
         }
-        (crate::CLASS_SEAT, crate::SEAT_ATTACH) => {
+        (crate::CLASS_SEAT, crate::SEAT_ATTACH | crate::SEAT_REPLACE) => {
             f.expect_len(50)?;
             let chair = fields[0] as usize;
             let holder = f.h32(1)?;
@@ -1229,8 +1229,15 @@ pub fn execute(accounts: &mut [AccountView], data: &[u8]) -> ProgramResult {
             }
             let (registry, more) = rest.split_first_mut().ok_or(ProgramError::NotEnoughAccountKeys)?;
             let head = super::read_registry(registry, origin)?;
-            if Registry::pentagon(registry, chair)?.kind != crate::HOLDER_EMPTY {
+            // an attach fills an empty chair; a replace cuts the bond that holds
+            // it and ties the new one under the same seal, so the chair is never
+            // empty between and the old holder's voice ends at this slot
+            let taken = Registry::pentagon(registry, chair)?.kind != crate::HOLDER_EMPTY;
+            if taken && kind == crate::SEAT_ATTACH {
                 return Err(SwarmGovError::ChairTaken.into());
+            }
+            if !taken && kind == crate::SEAT_REPLACE {
+                return Err(SwarmGovError::ChairEmpty.into());
             }
             // a unit sits only below the polis that seats it, in its own tree:
             // its registry exists, names the same root and stands deeper. Levels
